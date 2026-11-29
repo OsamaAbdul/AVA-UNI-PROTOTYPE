@@ -48,11 +48,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !loading) onClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  }, [onClose, loading]);
 
   const coreAmountNgn = selectedItems.reduce((sum, item) => {
     const paid = summary.itemPaidMap[item.id] ?? 0;
@@ -155,50 +155,66 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     { id: 'USSD', label: 'USSD', icon: Smartphone },
   ];
 
+  const stepNumber = step === 'REVIEW' ? 1 : step === 'PAY' ? 2 : 3;
+
   return (
     <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm"
-      onClick={onClose}
+      className="fixed inset-0 z-50 overflow-y-auto bg-navy-950/60 backdrop-blur-sm"
+      onClick={() => !loading && onClose()}
     >
       <div className="flex min-h-full items-start justify-center p-3 sm:items-center sm:p-4">
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Make a payment"
-          className="my-3 w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl sm:my-6"
+          className="my-3 w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl shadow-navy-950/30 sm:my-6"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="flex items-center justify-between bg-black px-4 py-3.5 text-white sm:px-5 sm:py-4">
-            <div>
-              <h3 className="text-sm font-semibold">Make a payment</h3>
-              <p className="mt-0.5 text-xs text-white/60">{summary.student.fullName}</p>
+          <div className="flex items-center justify-between gap-3 bg-navy-950 px-5 py-4 text-white">
+            <div className="min-w-0">
+              <h3 className="font-serif-display text-base font-bold">Make a payment</h3>
+              <p className="mt-0.5 truncate text-xs text-white/60">{summary.student.fullName}</p>
             </div>
             <button
               type="button"
               onClick={onClose}
+              disabled={loading}
               aria-label="Close payment"
-              className="rounded-lg p-1.5 transition hover:bg-white/10 cursor-pointer"
+              className="shrink-0 cursor-pointer rounded-lg p-1.5 text-white/70 transition hover:bg-white/10 hover:text-white disabled:opacity-40"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="p-4 sm:p-6">
-            <p className="mb-4 text-xs text-black/45 sm:mb-5">
-              Step {step === 'REVIEW' ? 1 : step === 'PAY' ? 2 : 3} of 3
-            </p>
+          <div className="p-5 sm:p-6">
+            <div className="mb-5 flex items-center gap-2">
+              {[1, 2, 3].map((n) => (
+                <React.Fragment key={n}>
+                  <span
+                    className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${
+                      n <= stepNumber
+                        ? 'bg-navy-900 text-white'
+                        : 'border border-slate-200 bg-white text-slate-400'
+                    }`}
+                  >
+                    {n}
+                  </span>
+                  {n < 3 && <span className={`h-0.5 flex-1 rounded-full ${n < stepNumber ? 'bg-gold-400' : 'bg-slate-200'}`} />}
+                </React.Fragment>
+              ))}
+            </div>
 
             {error && (
-              <div className="mb-5 rounded-xl border border-black/20 bg-white px-4 py-3 text-sm">
+              <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                 {error}
               </div>
             )}
 
             {step === 'REVIEW' && (
-              <div className="space-y-6">
+              <div className="space-y-5">
                 <div>
-                  <p className="mb-2 text-xs text-black/55">Paying for</p>
-                  <div className="divide-y divide-black/10 rounded-xl border border-black/15">
+                  <p className="field-label">Paying for</p>
+                  <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-canvas/60">
                     {selectedItems.map((item) => {
                       const remaining = Math.max(
                         0,
@@ -207,10 +223,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       return (
                         <div
                           key={item.id}
-                          className="flex items-center justify-between gap-3 px-3 py-2.5 text-xs sm:gap-4 sm:px-4 sm:py-3 sm:text-sm"
+                          className="flex items-center justify-between gap-3 px-4 py-3 text-xs sm:text-sm"
                         >
-                          <span className="min-w-0">{item.feeHeadName}</span>
-                          <span className="shrink-0 font-medium tabular-nums">
+                          <span className="min-w-0 break-words text-navy-950">{item.feeHeadName}</span>
+                          <span className="shrink-0 font-bold text-navy-900 tabular-nums">
                             {formatNgn(remaining)}
                           </span>
                         </div>
@@ -220,7 +236,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </div>
 
                 <div>
-                  <p className="mb-2 text-xs text-black/55">How would you like to pay?</p>
+                  <p className="field-label">How would you like to pay?</p>
                   <div className="grid gap-2 sm:grid-cols-3">
                     {methods.map((method) => {
                       const Icon = method.icon;
@@ -230,30 +246,30 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                           key={method.id}
                           type="button"
                           onClick={() => setChannel(method.id)}
-                          className={`flex flex-col items-start gap-2 rounded-xl border p-2.5 text-left text-xs transition cursor-pointer sm:p-3 sm:text-sm ${
+                          className={`flex cursor-pointer flex-col items-start gap-2 rounded-xl border p-3 text-left text-xs transition sm:text-sm ${
                             active
-                              ? 'border-black bg-black text-white'
-                              : 'border-black/20 bg-white hover:border-black'
+                              ? 'border-navy-900 bg-navy-50 text-navy-950 ring-1 ring-navy-900'
+                              : 'border-slate-200 bg-white text-slate-600 hover:border-navy-300 hover:bg-navy-50'
                           }`}
                         >
-                          <Icon className="h-4 w-4" />
-                          <span className="font-medium">{method.label}</span>
+                          <Icon className={`h-4 w-4 ${active ? 'text-navy-800' : 'text-slate-400'}`} />
+                          <span className="font-semibold">{method.label}</span>
                         </button>
                       );
                     })}
                   </div>
                 </div>
 
-                <div className="space-y-2 rounded-xl border border-black/15 px-4 py-4 text-sm">
-                  <div className="flex justify-between text-black/60">
+                <div className="space-y-2 rounded-xl border border-slate-200 bg-canvas/60 px-4 py-4 text-sm">
+                  <div className="flex justify-between text-slate-600">
                     <span>School fees</span>
                     <span className="tabular-nums">{formatNgn(coreAmountNgn)}</span>
                   </div>
-                  <div className="flex justify-between text-black/60">
+                  <div className="flex justify-between text-slate-600">
                     <span>Service charge</span>
                     <span className="tabular-nums">{formatNgn(convenienceFeeNgn)}</span>
                   </div>
-                  <div className="flex justify-between border-t border-black/10 pt-2 font-bold">
+                  <div className="flex justify-between border-t border-slate-200 pt-2 font-bold text-navy-950">
                     <span>Total</span>
                     <span className="tabular-nums">{formatNgn(totalChargedNgn)}</span>
                   </div>
@@ -263,7 +279,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="rounded-xl border border-black/20 px-4 py-2.5 text-sm font-medium transition hover:bg-black/5 cursor-pointer"
+                    className="btn-secondary"
                   >
                     Cancel
                   </button>
@@ -271,9 +287,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     type="button"
                     disabled={loading || selectedItems.length === 0}
                     onClick={handleInitiatePayment}
-                    className="w-full rounded-xl bg-black px-5 py-3 text-sm font-semibold text-white transition hover:bg-black/85 cursor-pointer disabled:opacity-40 sm:w-auto sm:py-2.5"
+                    className="btn-primary w-full px-6 disabled:opacity-40 sm:w-auto"
                   >
-                    {loading ? 'Please wait...' : 'Continue'}
+                    {loading ? 'Please wait…' : 'Continue'}
                   </button>
                 </div>
               </div>
@@ -282,34 +298,34 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             {step === 'PAY' && transaction && (
               <div className="space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="rounded-full border border-black/20 px-2.5 py-1 text-xs font-medium">
+                  <span className="rounded-full border border-gold-400 bg-gold-100 px-2.5 py-1 text-xs font-bold text-gold-600">
                     Mock Paystack · test mode
                   </span>
-                  <span className="text-xs text-black/45">Session ready</span>
+                  <span className="text-xs text-slate-500">Session ready</span>
                 </div>
 
-                <div className="rounded-xl border border-black/15 px-4 py-4 sm:px-5 sm:py-5">
-                  <p className="text-xs text-black/55">Amount to pay</p>
-                  <p className="mt-1 text-2xl font-bold tabular-nums">
+                <div className="rounded-xl border border-slate-200 bg-canvas/60 px-4 py-5 sm:px-5">
+                  <p className="field-label">Amount to pay</p>
+                  <p className="mt-1 text-2xl font-bold text-navy-950 tabular-nums">
                     {formatNgn(transaction.totalChargedNgn)}
                   </p>
 
                   {transaction.channel === 'BANK_TRANSFER_VA' && (
-                    <div className="mt-5 border-t border-black/10 pt-5">
-                      <p className="text-xs text-black/55">Transfer to this account</p>
-                      <p className="mt-1 break-all text-xl font-semibold tracking-wide tabular-nums">
+                    <div className="mt-5 border-t border-slate-200 pt-5">
+                      <p className="field-label">Transfer to this account</p>
+                      <p className="mt-1 break-all text-xl font-bold tracking-wide text-navy-900 tabular-nums">
                         {paystackSession?.accountNumber ?? transaction.virtualAccountNumber}
                       </p>
-                      <p className="mt-1 text-xs text-black/55">
+                      <p className="mt-1 text-xs text-slate-500">
                         {paystackSession?.accountBank ?? transaction.virtualAccountBank}
                       </p>
                     </div>
                   )}
 
                   {transaction.channel === 'USSD' && (
-                    <div className="mt-5 border-t border-black/10 pt-5">
-                      <p className="text-xs text-black/55">Dial this on your phone</p>
-                      <p className="mt-1 text-lg font-semibold tracking-wide">
+                    <div className="mt-5 border-t border-slate-200 pt-5">
+                      <p className="field-label">Dial this on your phone</p>
+                      <p className="mt-1 text-lg font-bold tracking-wide text-navy-900">
                         {paystackSession?.ussdCode ??
                           `*737*2*000*${transaction.transactionRef.slice(-4)}#`}
                       </p>
@@ -317,12 +333,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   )}
 
                   {transaction.channel === 'CARD' && (
-                    <p className="mt-5 border-t border-black/10 pt-5 text-sm text-black/60">
+                    <p className="mt-5 border-t border-slate-200 pt-5 text-sm text-slate-600">
                       Complete the mock card payment, then confirm below.
                     </p>
                   )}
 
-                  <p className="mt-4 text-xs text-black/45">Demo only — no real money moves.</p>
+                  <p className="mt-4 text-xs text-slate-400">Demo only — no real money moves.</p>
                 </div>
 
                 <div className="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -330,7 +346,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     type="button"
                     disabled={loading}
                     onClick={() => handlePaymentResult('FAILED')}
-                    className="text-center text-xs text-black/50 underline underline-offset-4 transition hover:text-black cursor-pointer disabled:opacity-40"
+                    className="cursor-pointer text-center text-xs text-slate-500 underline underline-offset-4 transition hover:text-navy-900 disabled:opacity-40"
                   >
                     Simulate failed payment
                   </button>
@@ -338,9 +354,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     type="button"
                     disabled={loading}
                     onClick={() => handlePaymentResult('PAID')}
-                    className="w-full rounded-xl bg-black px-5 py-3 text-sm font-semibold text-white transition hover:bg-black/85 cursor-pointer disabled:opacity-40 sm:w-auto"
+                    className="btn-primary w-full px-6 disabled:opacity-40 sm:w-auto"
                   >
-                    {loading ? 'Checking...' : 'Pay now'}
+                    {loading ? 'Checking…' : 'Pay now'}
                   </button>
                 </div>
               </div>
@@ -348,14 +364,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
             {step === 'DONE' && transaction && (
               <div className="space-y-5">
-                <div className="rounded-2xl bg-black p-5 text-center text-white sm:p-7">
-                  <CheckCircle2 className="mx-auto h-8 w-8" />
-                  <h4 className="mt-3 text-lg font-bold">Payment received</h4>
-                  <p className="mt-1 text-sm text-white/70">
-                    {formatNgn(transaction.coreAmountNgn)} has been added to {summary.student.fullName}
-                    ’s account.
+                <div className="rounded-2xl bg-navy-950 p-6 text-center text-white">
+                  <CheckCircle2 className="mx-auto h-9 w-9 text-gold-400" />
+                  <h4 className="font-serif-display mt-3 text-xl font-bold">Payment received</h4>
+                  <p className="mt-2 text-sm text-white/70">
+                    {formatNgn(transaction.coreAmountNgn)} has been added to{' '}
+                    {summary.student.fullName}’s account.
                   </p>
-                  <p className="mt-2 text-xs text-white/55">
+                  <p className="mt-2 text-xs text-white/50">
                     Confirmed instantly with Mock Paystack (test mode).
                   </p>
                 </div>
@@ -369,7 +385,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                           onClose();
                           onOpenReceipt(issuedReceipt);
                         }}
-                        className="rounded-xl border border-black/20 px-4 py-2.5 text-sm font-medium transition hover:bg-black/5 cursor-pointer"
+                        className="btn-secondary"
                       >
                         View receipt
                       </button>
@@ -379,7 +395,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                           onClose();
                           onOpenReceipt(issuedReceipt, true);
                         }}
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-black px-4 py-3 text-sm font-semibold text-white transition hover:bg-black/85 cursor-pointer sm:w-auto sm:py-2.5"
+                        className="btn-primary"
                       >
                         <Printer className="h-4 w-4" />
                         Print / save PDF
@@ -389,7 +405,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     <button
                       type="button"
                       onClick={onClose}
-                      className="w-full rounded-xl bg-black px-4 py-3 text-sm font-semibold text-white transition hover:bg-black/85 cursor-pointer sm:w-auto sm:py-2.5"
+                      className="btn-primary"
                     >
                       Done
                     </button>

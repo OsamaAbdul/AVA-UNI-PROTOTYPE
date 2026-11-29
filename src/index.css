@@ -1,29 +1,149 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Playfair Display', Georgia, serif;
+
+  --color-canvas: #f4f7fc;
+  --color-ink: #081226;
+
+  --color-navy-950: #061733;
+  --color-navy-900: #0a2551;
+  --color-navy-800: #123b7a;
+  --color-navy-700: #1b55a6;
+  --color-navy-300: #7aa7e0;
+  --color-navy-200: #cfe0f8;
+  --color-navy-100: #e8f1ff;
+  --color-navy-50: #f4f8ff;
+
+  --color-gold-600: #a8821f;
+  --color-gold-500: #d4af37;
+  --color-gold-400: #f2c94c;
+  --color-gold-100: #fff6d9;
+}
+
 @layer base {
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--font-sans);
+    @apply bg-canvas text-ink antialiased;
   }
+
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: none;
+  }
+
   .font-serif-display {
-    font-family: 'Playfair Display', Georgia, serif;
+    font-family: var(--font-serif);
+    letter-spacing: -0.01em;
   }
+
   .font-mono-code {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply rounded-2xl border border-slate-200 bg-white shadow-sm shadow-navy-950/5;
+  }
+
+  .hero-panel {
+    @apply relative overflow-hidden rounded-3xl border border-navy-800 border-t-2 border-t-gold-400 bg-navy-950 text-white shadow-xl shadow-navy-950/20;
+  }
+
+  .hero-label {
+    @apply text-xs font-medium uppercase tracking-[0.14em] text-white/55;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-navy-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-navy-950/20 transition hover:bg-navy-800 focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-navy-900 transition hover:border-navy-200 hover:bg-navy-50 focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-navy-900 transition hover:bg-navy-50 focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .field {
+    @apply w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-slate-400 focus:border-navy-700 focus:ring-2 focus:ring-gold-400/40;
+  }
+
+  .field-label {
+    @apply mb-1.5 block text-xs font-medium text-slate-500;
+  }
+
+  .tab-button {
+    @apply shrink-0 whitespace-nowrap border-b-2 pb-3 text-sm font-medium transition;
+  }
+
+  .badge {
+    @apply inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold;
   }
 }
 
 @media print {
-  body * { visibility: hidden !important; }
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  body {
+    background: #ffffff !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
   #printable-receipt,
-  #printable-receipt * { visibility: visible !important; }
+  #printable-receipt * {
+    visibility: visible !important;
+  }
+
   #printable-receipt {
     position: fixed !important;
-    left: 0 !important; top: 0 !important;
+    left: 0 !important;
+    top: 0 !important;
     width: 100% !important;
-    margin: 0 !important; padding: 24px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: #ffffff !important;
     box-shadow: none !important;
-    border: none !important;
-    background: white !important;
   }
-  .no-print { display: none !important; }
+
+  .receipt-print-root {
+    position: static !important;
+    display: block !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+  }
+
+  .receipt-print-frame {
+    display: block !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+  }
+
+  .receipt-print-dialog {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
 }

@@ -244,6 +244,21 @@ export interface NotificationDispatch {
   sentAt: string;
 }
 
+export interface CreateStudentFeeInput {
+  actorUserId: string;
+  name: string;
+  amountNgn: number;
+  dueDate: string;
+  bucket: FeeHead['bucket'];
+  studentId?: string;
+}
+
+export interface CreateStudentFeeResult {
+  feeHead: FeeHead;
+  itemCount: number;
+  studentsCount: number;
+}
+
 export interface StudentFinancialSummary {
   student: Student;
   invoice: Invoice;

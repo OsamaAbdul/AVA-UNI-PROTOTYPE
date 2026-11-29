@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Building2, LayoutDashboard, FileText, QrCode, RotateCcw } from 'lucide-react';
+import { Building2, LayoutDashboard, FileText, QrCode, RotateCcw, ShieldCheck } from 'lucide-react';
 import type { GuardianLink, Receipt, StudentFinancialSummary, User } from '../shared/types';
 import { StudentParentPortal } from './components/StudentParentPortal';
 import { BursaryCommandCenter } from './components/BursaryCommandCenter';
@@ -17,6 +17,7 @@ export function App() {
   const [refreshSignal, setRefreshSignal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [selectedReceipt, setSelectedReceipt] = useState<Receipt | null>(null);
+  const [receiptAutoPrint, setReceiptAutoPrint] = useState(false);
   const [verifierOpen, setVerifierOpen] = useState(false);
   const [verifierCode, setVerifierCode] = useState('');
   const [toast, setToast] = useState<string | null>(null);
@@ -55,36 +56,48 @@ export function App() {
     setTimeout(() => setToast(null), 3000);
   };
 
+  const openReceipt = (receipt: Receipt, printOnOpen = false) => {
+    setReceiptAutoPrint(printOnOpen);
+    setSelectedReceipt(receipt);
+  };
+
+  const closeReceipt = () => {
+    setSelectedReceipt(null);
+    setReceiptAutoPrint(false);
+  };
+
   const openVerifier = (code = '') => { setVerifierCode(code); setVerifierOpen(true); };
 
   const isBursary = activeUser && (activeUser.role === 'Bursar' || activeUser.role === 'Admin');
 
-  // Persona labels
   const personaLabel = (u: User) => {
     if (u.role === 'Student') return `Student — ${u.fullName.split(' ')[0]}`;
-    if (u.id === 'usr_par_okafor') return 'Parent — Dr. Okafor (2 wards)';
+    if (u.id === 'usr_par_okafor') return 'Parent — Dr. Okafor';
     if (u.id === 'usr_par_sponsor') return 'Sponsor — STEM Foundation';
     if (u.role === 'Bursar') return 'Bursar';
     return 'Admin — ICT';
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-neutral-950">
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+      <div className="h-1 w-full bg-gradient-to-r from-navy-950 via-navy-700 to-gold-400" />
 
-      {/* ── Persona Switcher ── */}
-      <div className="border-b border-neutral-200 bg-neutral-50">
-        <div className="mx-auto max-w-6xl px-4 py-2 flex flex-wrap items-center gap-2">
-          <span className="text-xs text-neutral-400 mr-1">View as:</span>
+      {/* Persona switcher */}
+      <div className="border-b border-navy-100 bg-navy-50/80">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-2 px-4 py-2.5">
+          <span className="mr-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-navy-700/70">
+            View as
+          </span>
           {users.map(u => {
             const active = u.id === activeUserId && mainMode === 'PORTAL';
             return (
               <button
                 key={u.id}
                 onClick={() => { setActiveUserId(u.id); setMainMode('PORTAL'); }}
-                className={`rounded-md px-3 py-1 text-xs font-medium transition cursor-pointer border ${
+                className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-medium transition ${
                   active
-                    ? 'bg-black text-white border-black'
-                    : 'bg-white text-neutral-600 border-neutral-200 hover:border-neutral-400'
+                    ? 'bg-navy-900 text-white shadow-sm shadow-navy-950/20'
+                    : 'border border-navy-100 bg-white text-navy-800 hover:border-navy-300 hover:bg-navy-50'
                 }`}
               >
                 {personaLabel(u)}
@@ -94,34 +107,40 @@ export function App() {
         </div>
       </div>
 
-      {/* ── Header ── */}
-      <header className="border-b border-neutral-200 bg-white sticky top-0 z-30">
-        <div className="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-black text-white">
+      {/* Header */}
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-navy-950 text-white shadow-md shadow-navy-950/20">
               <Building2 className="h-4 w-4" />
+              <span className="absolute -bottom-1 left-2 right-2 h-0.5 rounded-full bg-gold-400" />
             </div>
-            <div>
-              <p className="font-serif-display text-sm font-bold leading-tight">Ave Maria University</p>
-              <p className="text-xs text-neutral-400">Tuition &amp; E-Payment Portal</p>
+            <div className="min-w-0">
+              <p className="font-serif-display truncate text-[15px] font-bold leading-tight text-navy-950 sm:text-base">
+                Ave Maria University
+              </p>
+              <p className="truncate text-[11px] text-slate-500">Tuition &amp; E-Payment Portal</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            {/* Mode toggle */}
-            <div className="flex rounded-lg border border-neutral-200 overflow-hidden">
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="hidden rounded-xl border border-slate-200 bg-white p-1 sm:flex">
               <button
                 onClick={() => setMainMode('PORTAL')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
-                  mainMode === 'PORTAL' ? 'bg-black text-white' : 'bg-white text-neutral-600 hover:bg-neutral-50'
+                className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  mainMode === 'PORTAL'
+                    ? 'bg-navy-900 text-white'
+                    : 'text-slate-600 hover:bg-navy-50 hover:text-navy-900'
                 }`}
               >
                 <LayoutDashboard className="h-3.5 w-3.5" /> Portal
               </button>
               <button
                 onClick={() => setMainMode('ARCHITECTURE')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition cursor-pointer border-l border-neutral-200 ${
-                  mainMode === 'ARCHITECTURE' ? 'bg-black text-white' : 'bg-white text-neutral-600 hover:bg-neutral-50'
+                className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  mainMode === 'ARCHITECTURE'
+                    ? 'bg-navy-900 text-white'
+                    : 'text-slate-600 hover:bg-navy-50 hover:text-navy-900'
                 }`}
               >
                 <FileText className="h-3.5 w-3.5" /> Proposal
@@ -130,42 +149,62 @@ export function App() {
 
             <button
               onClick={() => openVerifier()}
-              className="flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 hover:border-neutral-400 transition cursor-pointer"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-navy-900 transition hover:border-navy-300 hover:bg-navy-50"
             >
-              <QrCode className="h-3.5 w-3.5" /> Verify
+              <QrCode className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Verify</span>
             </button>
 
             <button
               onClick={resetDemo}
               title="Reset demo data"
-              className="flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs text-neutral-500 hover:border-neutral-400 transition cursor-pointer"
+              aria-label="Reset demo data"
+              className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white p-2 text-slate-500 transition hover:border-navy-300 hover:bg-navy-50 hover:text-navy-900"
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
+
+        {/* Small-screen mode toggle */}
+        <div className="flex gap-1 border-t border-slate-100 px-4 py-2 sm:hidden">
+          <button
+            onClick={() => setMainMode('PORTAL')}
+            className={`flex-1 cursor-pointer rounded-lg py-1.5 text-xs font-semibold transition ${
+              mainMode === 'PORTAL' ? 'bg-navy-900 text-white' : 'bg-navy-50 text-navy-800'
+            }`}
+          >
+            Portal
+          </button>
+          <button
+            onClick={() => setMainMode('ARCHITECTURE')}
+            className={`flex-1 cursor-pointer rounded-lg py-1.5 text-xs font-semibold transition ${
+              mainMode === 'ARCHITECTURE' ? 'bg-navy-900 text-white' : 'bg-navy-50 text-navy-800'
+            }`}
+          >
+            Proposal
+          </button>
+        </div>
       </header>
 
-      {/* ── Toast ── */}
       {toast && (
-        <div className="mx-auto max-w-6xl w-full px-4 pt-3">
-          <div className="rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-xs text-neutral-700">
+        <div className="mx-auto w-full max-w-6xl px-4 pt-4">
+          <div className="flex items-center gap-2 rounded-xl border border-gold-400/60 bg-gold-100 px-4 py-3 text-sm font-medium text-navy-950">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-gold-600" />
             {toast}
           </div>
         </div>
       )}
 
-      {/* ── Main ── */}
-      <main className="mx-auto max-w-6xl w-full flex-1 px-4 py-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8">
         {mainMode === 'ARCHITECTURE' ? (
           <ProposalArchitectureView />
         ) : loading && !activeUser ? (
-          <div className="py-20 text-center text-sm text-neutral-400">Loading…</div>
+          <div className="panel py-20 text-center text-sm text-slate-500">Loading your portal…</div>
         ) : isBursary ? (
           <BursaryCommandCenter
             user={activeUser!}
             refreshSignal={refreshSignal}
-            onOpenReceipt={setSelectedReceipt}
+            onOpenReceipt={openReceipt}
             onOpenVerifier={openVerifier}
             onGlobalRefresh={refresh}
           />
@@ -175,24 +214,28 @@ export function App() {
             guardianLinks={guardianLinks}
             summaries={summaries}
             onRefresh={refresh}
-            onOpenReceipt={setSelectedReceipt}
+            onOpenReceipt={openReceipt}
             onOpenVerifier={openVerifier}
           />
         ) : null}
       </main>
 
-      {/* ── Footer ── */}
-      <footer className="border-t border-neutral-200 py-4">
-        <p className="text-center text-xs text-neutral-400">
-          Ave Maria University · Tuition Transparency &amp; E-Payment Portal · CBN Licensed · TLS 1.3 Encrypted
-        </p>
+      <footer className="border-t border-navy-100 bg-white/60">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-5 text-[11px] text-slate-500">
+          <p>© 2026 Ave Maria University · Bursary Department</p>
+          <p className="flex items-center gap-1.5">
+            <ShieldCheck className="h-3.5 w-3.5 text-navy-700" />
+            Demo portal · Mock payments · No real money moves
+          </p>
+        </div>
       </footer>
 
       {selectedReceipt && (
         <ReceiptModal
           receipt={selectedReceipt}
-          onClose={() => setSelectedReceipt(null)}
-          onOpenVerifier={code => { setSelectedReceipt(null); openVerifier(code); }}
+          autoPrint={receiptAutoPrint}
+          onClose={closeReceipt}
+          onOpenVerifier={code => { closeReceipt(); openVerifier(code); }}
         />
       )}
       {verifierOpen && (

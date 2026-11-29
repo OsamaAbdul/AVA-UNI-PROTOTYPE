@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Download, Plus, X } from 'lucide-react';
 import type {
   AuditLog,
   ClearanceSyncEvent,
@@ -70,6 +71,25 @@ interface BursaryCommandCenterProps {
   onGlobalRefresh: () => Promise<void>;
 }
 
+type FeeBucket = FeeHead['bucket'];
+
+const buckets: FeeBucket[] = [
+  'Tuition',
+  'Hostel Accommodation',
+  'ICT & E-Library',
+  'Matriculation',
+  'Acceptance',
+  'Sundry',
+];
+
+const emptyFeeForm = () => ({
+  name: '',
+  bucket: 'Sundry' as FeeBucket,
+  amountNgn: '',
+  dueDate: '',
+  studentId: 'ALL',
+});
+
 export const BursaryCommandCenter: React.FC<BursaryCommandCenterProps> = ({
   user,
   refreshSignal,
@@ -88,6 +108,11 @@ export const BursaryCommandCenter: React.FC<BursaryCommandCenterProps> = ({
   const [adjustmentReason, setAdjustmentReason] = useState('Merit scholarship');
   const [actionBanner, setActionBanner] = useState<string | null>(null);
 
+  const [feeModalOpen, setFeeModalOpen] = useState(false);
+  const [feeForm, setFeeForm] = useState(emptyFeeForm);
+  const [feeSaving, setFeeSaving] = useState(false);
+  const [feeError, setFeeError] = useState<string | null>(null);
+
   const fetchOverview = useCallback(async () => {
     setLoading(true);
     try {
@@ -105,6 +130,15 @@ export const BursaryCommandCenter: React.FC<BursaryCommandCenterProps> = ({
   useEffect(() => {
     fetchOverview();
   }, [fetchOverview, refreshSignal]);
+
+  useEffect(() => {
+    if (!feeModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !feeSaving) setFeeModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [feeModalOpen, feeSaving]);
 
   const handlePostAdjustment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -135,10 +169,53 @@ export const BursaryCommandCenter: React.FC<BursaryCommandCenterProps> = ({
     }
   };
 
+  const handleCreateFee = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFeeError(null);
+
+    if (!feeForm.name.trim() || !feeForm.amountNgn || !feeForm.dueDate) {
+      setFeeError('Fill in the fee name, amount, and due date.');
+      return;
+    }
+
+    setFeeSaving(true);
+    try {
+      const res = await fetch('/api/bursary/fees', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          actorUserId: user.id,
+          name: feeForm.name.trim(),
+          bucket: feeForm.bucket,
+          amountNgn: Number(feeForm.amountNgn),
+          dueDate: feeForm.dueDate,
+          studentId: feeForm.studentId,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? 'The fee could not be added');
+
+      const audience =
+        feeForm.studentId === 'ALL'
+          ? `all ${json.studentsCount} students`
+          : data?.studentSummaries.find((s) => s.student.id === feeForm.studentId)?.student.fullName ??
+            'the selected student';
+      setActionBanner(`${feeForm.name.trim()} was added for ${audience}. Students can see and pay it now.`);
+      setFeeModalOpen(false);
+      setFeeForm(emptyFeeForm());
+      await fetchOverview();
+      await onGlobalRefresh();
+    } catch (err) {
+      setFeeError(err instanceof Error ? err.message : 'The fee could not be added');
+    } finally {
+      setFeeSaving(false);
+    }
+  };
+
   if (loading && !data) {
     return (
-      <div className="rounded-2xl border border-black/15 bg-white p-12 text-center text-sm text-black/55">
-        Loading portal...
+      <div className="panel p-12 text-center text-sm text-slate-500">
+        Loading the bursary portal…
       </div>
     );
   }
@@ -159,6 +236,8 @@ export const BursaryCommandCenter: React.FC<BursaryCommandCenterProps> = ({
     .sort((a, b) => b.outstandingBalanceNgn - a.outstandingBalanceNgn)
     .slice(0, 5);
 
+  const customFees = data.feeHeads.filter((fh) => fh.id.startsWith('fh_custom_')).slice(-3).reverse();
+
   const tabs = [
     { id: 'OVERVIEW' as const, label: 'Overview' },
     { id: 'STUDENTS' as const, label: 'Students' },
@@ -169,67 +248,85 @@ export const BursaryCommandCenter: React.FC<BursaryCommandCenterProps> = ({
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl bg-black p-5 text-white sm:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-xs text-white/60">{data.sessionName}</p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight">Tuition overview</h1>
-            <p className="mt-1 text-sm text-white/60">Signed in as {staffName}</p>
+      <section className="hero-panel p-6 sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-navy-700/40 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-20 right-24 h-40 w-40 rounded-full bg-gold-500/10 blur-3xl" />
+        <div className="relative z-10">
+          <div className="flex flex-wrap items-start justify-between gap-5">
+            <div className="min-w-0">
+              <p className="hero-label">{data.sessionName}</p>
+              <h1 className="font-serif-display mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+                Tuition overview
+              </h1>
+              <p className="mt-2 text-sm text-white/65">Signed in as {staffName}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setFeeError(null);
+                  setFeeModalOpen(true);
+                }}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-gold-400 px-4 py-2.5 text-sm font-bold text-navy-950 shadow-sm shadow-navy-950/20 transition hover:bg-gold-500 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-navy-950"
+              >
+                <Plus className="h-4 w-4" /> Add new fee
+              </button>
+              <a
+                href="/api/bursary/export/settlement.csv"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/25 px-4 py-2.5 text-sm font-medium text-white transition hover:border-gold-400/70 hover:bg-white/10"
+              >
+                <Download className="h-4 w-4" /> Report
+              </a>
+            </div>
           </div>
-          <a
-            href="/api/bursary/export/settlement.csv"
-            className="rounded-xl border border-white/30 px-3 py-2 text-xs font-medium transition hover:bg-white/10"
-          >
-            Download report
-          </a>
-        </div>
 
-        <div className="mt-6 grid gap-4 sm:mt-7 sm:grid-cols-3 sm:gap-6">
-          <div className="min-w-0">
-            <p className="text-xs text-white/60">Collected</p>
-            <p className="mt-1 text-lg font-bold tabular-nums sm:text-xl">
-              {formatNgn(data.kpis.totalCollectedNgn)}
-            </p>
+          <div className="mt-7 grid gap-5 sm:grid-cols-3 sm:gap-7">
+            <div className="min-w-0">
+              <p className="hero-label">Collected</p>
+              <p className="mt-1.5 text-xl font-bold tabular-nums sm:text-2xl">
+                {formatNgn(data.kpis.totalCollectedNgn)}
+              </p>
+            </div>
+            <div className="min-w-0">
+              <p className="hero-label">Still owed</p>
+              <p className="mt-1.5 text-xl font-bold text-gold-400 tabular-nums sm:text-2xl">
+                {formatNgn(data.kpis.totalOutstandingNgn)}
+              </p>
+            </div>
+            <div className="min-w-0">
+              <p className="hero-label">Students cleared</p>
+              <p className="mt-1.5 text-xl font-bold tabular-nums sm:text-2xl">
+                {data.kpis.clearedCount} <span className="text-sm font-medium text-white/55">of {data.studentSummaries.length}</span>
+              </p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <p className="text-xs text-white/60">Still owed</p>
-            <p className="mt-1 text-lg font-bold tabular-nums sm:text-xl">
-              {formatNgn(data.kpis.totalOutstandingNgn)}
-            </p>
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs text-white/60">Students cleared</p>
-            <p className="mt-1 text-lg font-bold tabular-nums sm:text-xl">
-              {data.kpis.clearedCount} of {data.studentSummaries.length}
-            </p>
-          </div>
-        </div>
 
-        <div className="mt-7 h-1.5 w-full rounded-full bg-white/20">
-          <div
-            className="h-full rounded-full bg-white"
-            style={{ width: `${data.kpis.collectionRatePct}%` }}
-          />
+          <div className="mt-7 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-gold-400 to-gold-500"
+              style={{ width: `${data.kpis.collectionRatePct}%` }}
+            />
+          </div>
+          <p className="mt-2 text-xs text-white/60">
+            {data.kpis.collectionRatePct}% of fees collected
+          </p>
         </div>
-        <p className="mt-2 text-xs text-white/60">
-          {data.kpis.collectionRatePct}% of fees collected
-        </p>
       </section>
 
       {actionBanner && (
-        <div className="flex items-center justify-between gap-4 rounded-xl border border-black/15 bg-white px-4 py-3 text-sm">
+        <div className="flex items-start justify-between gap-4 rounded-xl border border-navy-200 bg-navy-50 px-4 py-3 text-sm text-navy-900">
           <span>{actionBanner}</span>
           <button
             type="button"
             onClick={() => setActionBanner(null)}
-            className="shrink-0 text-xs font-medium text-black/55 hover:text-black cursor-pointer"
+            className="shrink-0 cursor-pointer text-xs font-semibold text-navy-700 hover:text-navy-950"
           >
             Dismiss
           </button>
         </div>
       )}
 
-      <div className="flex gap-5 overflow-x-auto border-b border-black/10 sm:gap-7">
+      <div className="flex gap-6 overflow-x-auto border-b border-slate-200">
         {tabs.map((tab) => {
           const active = activeTab === tab.id;
           return (
@@ -237,10 +334,10 @@ export const BursaryCommandCenter: React.FC<BursaryCommandCenterProps> = ({
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`shrink-0 whitespace-nowrap border-b-2 pb-3 text-sm transition cursor-pointer ${
+              className={`tab-button cursor-pointer ${
                 active
-                  ? 'border-black font-semibold text-black'
-                  : 'border-transparent text-black/50 hover:text-black'
+                  ? 'border-navy-900 font-semibold text-navy-950'
+                  : 'border-transparent text-slate-500 hover:text-navy-900'
               }`}
             >
               {tab.label}
@@ -250,80 +347,117 @@ export const BursaryCommandCenter: React.FC<BursaryCommandCenterProps> = ({
       </div>
 
       {activeTab === 'OVERVIEW' && (
-        <div className="overflow-hidden rounded-2xl border border-black/15 bg-white">
-          <div className="flex items-center justify-between gap-3 border-b border-black/10 px-4 py-4 sm:px-5">
-            <h2 className="min-w-0 text-sm font-bold">Students who still need to pay</h2>
-            <button
-              type="button"
-              onClick={() => setActiveTab('STUDENTS')}
-              className="text-xs font-medium text-black/55 hover:text-black cursor-pointer"
-            >
-              View all
-            </button>
-          </div>
-          {stillOwing.length === 0 ? (
-            <p className="px-5 py-12 text-center text-sm text-black/55">
-              Everyone has paid in full.
-            </p>
-          ) : (
-            <div className="divide-y divide-black/10">
-              {stillOwing.map((s) => (
-                <div
-                  key={s.student.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium">{s.student.fullName}</p>
-                    <p className="mt-0.5 text-xs text-black/50">Level {s.student.level}</p>
-                  </div>
-                  <p className="text-sm font-semibold tabular-nums">
-                    {formatNgn(s.outstandingBalanceNgn)}
-                  </p>
-                </div>
-              ))}
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="panel overflow-hidden lg:col-span-2">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold text-navy-950">Students who still need to pay</h2>
+                <p className="mt-0.5 text-xs text-slate-500">Highest balances first</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('STUDENTS')}
+                className="shrink-0 cursor-pointer text-xs font-semibold text-navy-700 hover:text-gold-600"
+              >
+                View all
+              </button>
             </div>
-          )}
+            {stillOwing.length === 0 ? (
+              <p className="px-5 py-12 text-center text-sm text-slate-500">
+                Everyone has paid in full.
+              </p>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {stillOwing.map((s) => (
+                  <div
+                    key={s.student.id}
+                    className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-navy-950">{s.student.fullName}</p>
+                      <p className="mt-0.5 text-xs text-slate-500">Level {s.student.level}</p>
+                    </div>
+                    <p className="text-sm font-bold text-navy-900 tabular-nums">
+                      {formatNgn(s.outstandingBalanceNgn)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="panel p-5">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-bold text-navy-950">Fees on the portal</h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  {data.feeHeads.length} fee heads available
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFeeModalOpen(true)}
+                className="cursor-pointer rounded-lg bg-navy-50 p-2 text-navy-800 transition hover:bg-navy-100 hover:text-navy-950"
+                aria-label="Add new fee"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-3">
+              {customFees.length === 0 ? (
+                <p className="rounded-xl bg-canvas px-3 py-4 text-xs leading-relaxed text-slate-500">
+                  No extra fees have been added yet. Use <span className="font-semibold text-navy-800">Add new fee</span> to publish one for students.
+                </p>
+              ) : (
+                customFees.map((fee) => (
+                  <div key={fee.id} className="rounded-xl border border-slate-100 bg-canvas px-3 py-2.5">
+                    <p className="truncate text-sm font-medium text-navy-950">{fee.name}</p>
+                    <p className="mt-0.5 text-[11px] text-slate-500">
+                      {fee.code} · {fee.bucket}
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
         </div>
       )}
 
       {activeTab === 'STUDENTS' && (
         <div className="grid gap-6 lg:grid-cols-3">
-          <div className="overflow-hidden rounded-2xl border border-black/15 bg-white lg:col-span-2">
-            <div className="border-b border-black/10 p-4">
+          <div className="panel overflow-hidden lg:col-span-2">
+            <div className="border-b border-slate-100 p-4">
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by name or student number"
-                className="w-full rounded-xl border border-black/20 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-black"
+                className="field focus:border-navy-700"
               />
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-left text-sm">
-                <thead className="border-b border-black/10 text-xs text-black/55">
+                <thead className="border-b border-slate-100 bg-canvas/70 text-xs text-slate-500">
                   <tr>
-                    <th className="px-4 py-3 font-medium">Student</th>
-                    <th className="px-4 py-3 text-right font-medium">Balance</th>
-                    <th className="px-4 py-3 font-medium">Status</th>
-                    <th className="px-4 py-3 font-medium">Receipts</th>
+                    <th className="px-4 py-3 font-semibold">Student</th>
+                    <th className="px-4 py-3 text-right font-semibold">Balance</th>
+                    <th className="px-4 py-3 font-semibold">Status</th>
+                    <th className="px-4 py-3 font-semibold">Receipts</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-black/10">
+                <tbody className="divide-y divide-slate-100">
                   {filteredSummaries.map((s) => (
-                    <tr key={s.student.id}>
+                    <tr key={s.student.id} className="transition hover:bg-navy-50/50">
                       <td className="px-4 py-3">
-                        <p className="font-medium">{s.student.fullName}</p>
-                        <p className="mt-0.5 text-xs text-black/50">Level {s.student.level}</p>
+                        <p className="font-medium text-navy-950">{s.student.fullName}</p>
+                        <p className="mt-0.5 text-xs text-slate-500">Level {s.student.level}</p>
                       </td>
-                      <td className="px-4 py-3 text-right font-semibold tabular-nums">
+                      <td className="px-4 py-3 text-right font-bold text-navy-900 tabular-nums">
                         {formatNgn(s.outstandingBalanceNgn)}
                       </td>
                       <td className="px-4 py-3">
-                        <span
-                          className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-medium ${clearanceBadgeClasses(
-                            s.clearanceStatus
-                          )}`}
-                        >
+                        <span className={`badge ${clearanceBadgeClasses(s.clearanceStatus)}`}>
                           {s.clearanceStatus === 'TUITION_CLEARED'
                             ? 'Cleared'
                             : s.clearanceStatus === 'PARTIAL_INSTALLMENT_CLEARED'
@@ -338,7 +472,7 @@ export const BursaryCommandCenter: React.FC<BursaryCommandCenterProps> = ({
                               key={r.id}
                               type="button"
                               onClick={() => onOpenReceipt(r)}
-                              className="rounded-lg border border-black/20 px-2 py-1 text-xs transition hover:bg-black/5 cursor-pointer"
+                              className="cursor-pointer rounded-lg border border-slate-200 px-2 py-1 text-xs font-medium text-navy-800 transition hover:border-navy-300 hover:bg-navy-50"
                             >
                               {r.receiptNumber.replace('RCP-AMU-', '')}
                             </button>
@@ -352,18 +486,16 @@ export const BursaryCommandCenter: React.FC<BursaryCommandCenterProps> = ({
             </div>
           </div>
 
-          <div className="h-fit rounded-2xl border border-black/15 bg-white p-4 sm:p-5">
-            <h2 className="text-sm font-bold">Adjust a balance</h2>
-            <p className="mt-1 text-xs text-black/55">
-              Add a scholarship or record a refund.
-            </p>
+          <div className="panel h-fit p-5">
+            <h2 className="text-sm font-bold text-navy-950">Adjust a balance</h2>
+            <p className="mt-1 text-xs text-slate-500">Add a scholarship or record a refund.</p>
             <form onSubmit={handlePostAdjustment} className="mt-4 space-y-3 text-sm">
               <div>
-                <label className="mb-1 block text-xs text-black/55">Student</label>
+                <label className="field-label">Student</label>
                 <select
                   value={adjustmentStudentId}
                   onChange={(e) => setAdjustmentStudentId(e.target.value)}
-                  className="w-full rounded-xl border border-black/20 bg-white px-3 py-2 text-sm outline-none focus:border-black"
+                  className="field"
                 >
                   {data.studentSummaries.map((s) => (
                     <option key={s.student.id} value={s.student.id}>
@@ -373,42 +505,39 @@ export const BursaryCommandCenter: React.FC<BursaryCommandCenterProps> = ({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs text-black/55">Reason</label>
+                <label className="field-label">Reason</label>
                 <select
                   value={adjustmentType}
                   onChange={(e) =>
                     setAdjustmentType(e.target.value as 'SCHOLARSHIP_WAIVER' | 'REVERSAL')
                   }
-                  className="w-full rounded-xl border border-black/20 bg-white px-3 py-2 text-sm outline-none focus:border-black"
+                  className="field"
                 >
                   <option value="SCHOLARSHIP_WAIVER">Scholarship</option>
                   <option value="REVERSAL">Refund</option>
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs text-black/55">Amount (₦)</label>
+                <label className="field-label">Amount (₦)</label>
                 <input
                   type="number"
                   min={1000}
                   step={500}
                   value={adjustmentAmount}
                   onChange={(e) => setAdjustmentAmount(e.target.value)}
-                  className="w-full rounded-xl border border-black/20 bg-white px-3 py-2 text-sm outline-none focus:border-black"
+                  className="field"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-black/55">Note</label>
+                <label className="field-label">Note</label>
                 <input
                   type="text"
                   value={adjustmentReason}
                   onChange={(e) => setAdjustmentReason(e.target.value)}
-                  className="w-full rounded-xl border border-black/20 bg-white px-3 py-2 text-sm outline-none focus:border-black"
+                  className="field"
                 />
               </div>
-              <button
-                type="submit"
-                className="w-full rounded-xl bg-black px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-black/85 cursor-pointer"
-              >
+              <button type="submit" className="btn-primary w-full">
                 Save change
               </button>
             </form>
@@ -417,34 +546,30 @@ export const BursaryCommandCenter: React.FC<BursaryCommandCenterProps> = ({
       )}
 
       {activeTab === 'ACTIVITY' && (
-        <div className="overflow-hidden rounded-2xl border border-black/15 bg-white">
-          <div className="border-b border-black/10 px-4 py-4 sm:px-5">
-            <h2 className="text-sm font-bold">Recent payments</h2>
+        <div className="panel overflow-hidden">
+          <div className="border-b border-slate-100 px-5 py-4">
+            <h2 className="text-sm font-bold text-navy-950">Recent payments</h2>
           </div>
           {data.transactions.length === 0 ? (
-            <p className="px-5 py-12 text-center text-sm text-black/55">No payments yet.</p>
+            <p className="px-5 py-12 text-center text-sm text-slate-500">No payments yet.</p>
           ) : (
-            <div className="divide-y divide-black/10">
+            <div className="divide-y divide-slate-100">
               {data.transactions.slice(0, 10).map((tx) => (
                 <div
                   key={tx.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:gap-4 sm:px-5"
+                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:gap-4"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm font-medium">{tx.payerName}</p>
-                    <p className="mt-0.5 text-xs text-black/50">
+                    <p className="text-sm font-medium text-navy-950">{tx.payerName}</p>
+                    <p className="mt-0.5 text-xs text-slate-500">
                       {formatShortDate(tx.updatedAt)} · {channelLabel(tx.channel)}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="text-sm font-semibold tabular-nums">
+                    <span className="text-sm font-bold text-navy-900 tabular-nums">
                       {formatNgn(tx.coreAmountNgn)}
                     </span>
-                    <span
-                      className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${txStatusClasses(
-                        tx.status
-                      )}`}
-                    >
+                    <span className={`badge ${txStatusClasses(tx.status)}`}>
                       {tx.status === 'PAID'
                         ? 'Received'
                         : tx.status === 'FAILED'
@@ -456,8 +581,140 @@ export const BursaryCommandCenter: React.FC<BursaryCommandCenterProps> = ({
               ))}
             </div>
           )}
-          <div className="border-t border-black/10 px-5 py-4 text-xs text-black/50">
+          <div className="border-t border-slate-100 bg-canvas/60 px-5 py-4 text-xs text-slate-500">
             Last updated {formatDateTime(data.transactions[0]?.updatedAt ?? new Date().toISOString())}
+          </div>
+        </div>
+      )}
+
+      {feeModalOpen && (
+        <div
+          className="fixed inset-0 z-50 overflow-y-auto bg-navy-950/60 backdrop-blur-sm"
+          onClick={() => !feeSaving && setFeeModalOpen(false)}
+        >
+          <div className="flex min-h-full items-start justify-center p-3 sm:items-center sm:p-4">
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Add a new fee"
+              className="my-3 w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl shadow-navy-950/30 sm:my-6"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-navy-950 px-5 py-4 text-white">
+                <div>
+                  <h3 className="font-serif-display text-base font-bold">Add a new fee</h3>
+                  <p className="mt-0.5 text-xs text-white/60">
+                    Students will see it right away and can pay it.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFeeModalOpen(false)}
+                  disabled={feeSaving}
+                  aria-label="Close add fee"
+                  className="cursor-pointer rounded-lg p-1.5 text-white/70 transition hover:bg-white/10 hover:text-white disabled:opacity-40"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleCreateFee} className="space-y-4 p-5 sm:p-6">
+                {feeError && (
+                  <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700">
+                    {feeError}
+                  </div>
+                )}
+
+                <div>
+                  <label className="field-label" htmlFor="fee-name">Fee name</label>
+                  <input
+                    id="fee-name"
+                    type="text"
+                    required
+                    value={feeForm.name}
+                    onChange={(e) => setFeeForm((f) => ({ ...f, name: e.target.value }))}
+                    placeholder="e.g. Laboratory Practical Fee"
+                    className="field"
+                  />
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="field-label" htmlFor="fee-bucket">Category</label>
+                    <select
+                      id="fee-bucket"
+                      value={feeForm.bucket}
+                      onChange={(e) => setFeeForm((f) => ({ ...f, bucket: e.target.value as FeeBucket }))}
+                      className="field"
+                    >
+                      {buckets.map((bucket) => (
+                        <option key={bucket} value={bucket}>{bucket}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="fee-amount">Amount (₦)</label>
+                    <input
+                      id="fee-amount"
+                      type="number"
+                      required
+                      min={1}
+                      step={100}
+                      value={feeForm.amountNgn}
+                      onChange={(e) => setFeeForm((f) => ({ ...f, amountNgn: e.target.value }))}
+                      placeholder="15000"
+                      className="field"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="field-label" htmlFor="fee-due-date">Due date</label>
+                  <input
+                    id="fee-due-date"
+                    type="date"
+                    required
+                    value={feeForm.dueDate}
+                    onChange={(e) => setFeeForm((f) => ({ ...f, dueDate: e.target.value }))}
+                    className="field"
+                  />
+                </div>
+
+                <div>
+                  <label className="field-label" htmlFor="fee-audience">Who should pay?</label>
+                  <select
+                    id="fee-audience"
+                    value={feeForm.studentId}
+                    onChange={(e) => setFeeForm((f) => ({ ...f, studentId: e.target.value }))}
+                    className="field"
+                  >
+                    <option value="ALL">All students</option>
+                    {data.studentSummaries.map((s) => (
+                      <option key={s.student.id} value={s.student.id}>
+                        {s.student.fullName} · {s.student.matricNumber}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-1.5 text-xs text-slate-500">
+                    Pick one student if this fee applies to them only.
+                  </p>
+                </div>
+
+                <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setFeeModalOpen(false)}
+                    disabled={feeSaving}
+                    className="btn-secondary"
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" disabled={feeSaving} className="btn-primary">
+                    {feeSaving ? 'Adding fee…' : 'Add fee'}
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
       )}

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { CheckCircle2, CreditCard, FileText, MessageSquareText } from 'lucide-react';
 import type {
   GuardianLink,
   InvoiceItem,
@@ -19,9 +20,9 @@ interface StudentParentPortalProps {
 }
 
 const tabs = [
-  { id: 'FEES' as const, label: 'Fees' },
-  { id: 'RECEIPTS' as const, label: 'Receipts' },
-  { id: 'MESSAGES' as const, label: 'Messages' },
+  { id: 'FEES' as const, label: 'Fees', icon: CreditCard },
+  { id: 'RECEIPTS' as const, label: 'Receipts', icon: FileText },
+  { id: 'MESSAGES' as const, label: 'Messages', icon: MessageSquareText },
 ];
 
 export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
@@ -61,7 +62,7 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
 
   if (!activeSummary) {
     return (
-      <div className="rounded-2xl border border-black/15 bg-white p-10 text-center text-sm text-black/55">
+      <div className="panel p-10 text-center text-sm text-slate-500">
         No student records are linked to this account.
       </div>
     );
@@ -96,8 +97,8 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
   return (
     <div className="space-y-6">
       {summaries.length > 1 && (
-        <section className="rounded-2xl border border-black/15 bg-white p-4 sm:p-5">
-          <p className="text-sm font-semibold">Who are you paying for?</p>
+        <section className="panel p-4 sm:p-5">
+          <p className="text-sm font-bold text-navy-950">Who are you paying for?</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {summaries.map((s) => {
               const active = s.student.id === activeSummary.student.id;
@@ -107,15 +108,15 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
                   key={s.student.id}
                   type="button"
                   onClick={() => setSelectedStudentId(s.student.id)}
-                  className={`min-w-0 flex-1 rounded-xl border px-3 py-2 text-xs transition cursor-pointer sm:px-4 sm:text-sm ${
+                  className={`min-w-0 flex-1 cursor-pointer rounded-xl border px-3 py-2.5 text-left text-xs transition sm:px-4 sm:text-sm ${
                     active
-                      ? 'border-black bg-black text-white'
-                      : 'border-black/20 bg-white hover:border-black'
+                      ? 'border-navy-900 bg-navy-900 text-white shadow-sm shadow-navy-950/20'
+                      : 'border-slate-200 bg-white text-navy-900 hover:border-navy-300 hover:bg-navy-50'
                   }`}
                 >
-                  <span className="block truncate">{s.student.fullName}</span>
+                  <span className="block truncate font-semibold">{s.student.fullName}</span>
                   {link && (
-                    <span className={`block text-xs ${active ? 'text-white/60' : 'text-black/45'}`}>
+                    <span className={`block text-[11px] ${active ? 'text-white/65' : 'text-slate-500'}`}>
                       {link.relationship}
                     </span>
                   )}
@@ -127,62 +128,67 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
       )}
 
       {/* Balance at a glance */}
-      <section className="rounded-2xl bg-black p-5 text-white sm:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-xs text-white/60">{activeSummary.invoice.sessionName}</p>
-            <h1 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">
-              {activeSummary.student.fullName}
-            </h1>
-            <p className="mt-1 text-xs text-white/60 sm:text-sm">
-              Level {activeSummary.student.level} · {activeSummary.student.faculty}
-            </p>
-          </div>
-          <span className="shrink-0 rounded-full border border-white/25 px-3 py-1 text-xs">
-            {statusLabel}
-          </span>
-        </div>
-
-        <div className="mt-6 flex flex-wrap items-end gap-x-10 gap-y-5 sm:mt-7">
-          <div className="min-w-0">
-            <p className="text-xs text-white/60">Amount left to pay</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums sm:text-3xl">
-              {formatNgn(activeSummary.outstandingBalanceNgn)}
-            </p>
-          </div>
-          <div className="grid w-full grid-cols-2 gap-4 text-xs sm:flex sm:w-auto sm:gap-8 sm:text-sm">
+      <section className="hero-panel p-6 sm:p-8">
+        <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-navy-700/40 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 right-16 h-48 w-48 rounded-full bg-gold-500/10 blur-3xl" />
+        <div className="relative z-10">
+          <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-white/60">Total fees</p>
-              <p className="mt-0.5 font-medium tabular-nums">
-                {formatNgn(activeSummary.totalBilledNgn)}
+              <p className="hero-label">{activeSummary.invoice.sessionName}</p>
+              <h1 className="font-serif-display mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+                {activeSummary.student.fullName}
+              </h1>
+              <p className="mt-1.5 text-xs text-white/65 sm:text-sm">
+                Level {activeSummary.student.level} · {activeSummary.student.faculty}
               </p>
             </div>
+            <span className="shrink-0 rounded-full border border-gold-400/50 bg-gold-400/10 px-3 py-1 text-xs font-semibold text-gold-400">
+              {statusLabel}
+            </span>
+          </div>
+
+          <div className="mt-7 flex flex-wrap items-end gap-x-12 gap-y-5">
             <div className="min-w-0">
-              <p className="text-white/60">Paid so far</p>
-              <p className="mt-0.5 font-medium tabular-nums">
-                {formatNgn(activeSummary.totalCreditedNgn + activeSummary.totalWaivedNgn)}
+              <p className="hero-label">Amount left to pay</p>
+              <p className="mt-1.5 text-3xl font-bold text-gold-400 tabular-nums sm:text-4xl">
+                {formatNgn(activeSummary.outstandingBalanceNgn)}
               </p>
+            </div>
+            <div className="grid w-full grid-cols-2 gap-5 text-xs sm:flex sm:w-auto sm:gap-9 sm:text-sm">
+              <div className="min-w-0">
+                <p className="text-white/55">Total fees</p>
+                <p className="mt-1 font-semibold tabular-nums">
+                  {formatNgn(activeSummary.totalBilledNgn)}
+                </p>
+              </div>
+              <div className="min-w-0">
+                <p className="text-white/55">Paid so far</p>
+                <p className="mt-1 font-semibold tabular-nums">
+                  {formatNgn(activeSummary.totalCreditedNgn + activeSummary.totalWaivedNgn)}
+                </p>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       {/* Tabs */}
-      <div className="flex gap-5 overflow-x-auto border-b border-black/10 sm:gap-7">
+      <div className="flex gap-6 overflow-x-auto border-b border-slate-200">
         {tabs.map((tab) => {
           const active = activeTab === tab.id;
+          const Icon = tab.icon;
           return (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`shrink-0 whitespace-nowrap border-b-2 pb-3 text-sm transition cursor-pointer ${
+              className={`tab-button flex cursor-pointer items-center gap-2 ${
                 active
-                  ? 'border-black font-semibold text-black'
-                  : 'border-transparent text-black/50 hover:text-black'
+                  ? 'border-navy-900 font-semibold text-navy-950'
+                  : 'border-transparent text-slate-500 hover:text-navy-900'
               }`}
             >
-              {tab.label}
+              <Icon className="h-4 w-4" /> {tab.label}
             </button>
           );
         })}
@@ -190,11 +196,13 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
 
       {activeTab === 'FEES' && (
         <div className="space-y-4">
-          <div className="overflow-hidden rounded-2xl border border-black/15 bg-white">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 px-4 py-4 sm:px-5">
+          <div className="panel overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
               <div className="min-w-0">
-                <h2 className="text-sm font-bold">Fees for {activeSummary.invoice.sessionName}</h2>
-                <p className="mt-0.5 text-xs text-black/55">Tick the fees you want to pay.</p>
+                <h2 className="text-sm font-bold text-navy-950">
+                  Fees for {activeSummary.invoice.sessionName}
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">Tick the fees you want to pay.</p>
               </div>
               {unpaidItems.length > 0 && (
                 <div className="flex shrink-0 gap-2">
@@ -206,14 +214,14 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
                         .map((i) => i.id);
                       setCheckedItemIds(first.length > 0 ? first : unpaidItems.map((i) => i.id));
                     }}
-                    className="rounded-lg border border-black/20 px-3 py-1.5 text-xs font-medium transition hover:bg-black/5 cursor-pointer"
+                    className="cursor-pointer rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-navy-800 transition hover:border-navy-300 hover:bg-navy-50"
                   >
                     First payment
                   </button>
                   <button
                     type="button"
                     onClick={() => setCheckedItemIds(unpaidItems.map((i) => i.id))}
-                    className="rounded-lg border border-black/20 px-3 py-1.5 text-xs font-medium transition hover:bg-black/5 cursor-pointer"
+                    className="cursor-pointer rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-navy-800 transition hover:border-navy-300 hover:bg-navy-50"
                   >
                     All fees
                   </button>
@@ -221,18 +229,19 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
               )}
             </div>
 
-            <div className="divide-y divide-black/10">
+            <div className="divide-y divide-slate-100">
               {activeSummary.invoice.items.map((item) => {
                 const paidAmount = activeSummary.itemPaidMap[item.id] ?? 0;
                 const remaining = Math.max(0, item.amountNgn - paidAmount);
                 const fullyPaid = remaining === 0;
                 const checked = checkedItemIds.includes(item.id);
+                const isNewFee = item.feeHeadId.startsWith('fh_custom_');
 
                 return (
                   <label
                     key={item.id}
-                    className={`flex items-center gap-3 px-4 py-3 sm:gap-4 sm:px-5 sm:py-3.5 ${
-                      fullyPaid ? 'text-black/45' : 'cursor-pointer'
+                    className={`flex items-center gap-3 px-5 py-3.5 sm:gap-4 ${
+                      fullyPaid ? 'text-slate-400' : 'cursor-pointer hover:bg-navy-50/40'
                     }`}
                   >
                     <input
@@ -240,11 +249,20 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
                       disabled={fullyPaid}
                       checked={!fullyPaid && checked}
                       onChange={() => toggleItem(item.id)}
-                      className="h-4 w-4 shrink-0 accent-black disabled:opacity-40"
+                      className="h-4 w-4 shrink-0 cursor-pointer accent-navy-900 disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="min-w-0 flex-1 text-xs sm:text-sm">
-                      <span className="block break-words">{item.feeHeadName}</span>
-                      <span className="mt-0.5 block text-xs text-black/50">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="break-words font-medium text-navy-950">
+                          {item.feeHeadName}
+                        </span>
+                        {isNewFee && (
+                          <span className="rounded-full border border-gold-400 bg-gold-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-gold-600">
+                            New
+                          </span>
+                        )}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-slate-500">
                         {fullyPaid
                           ? 'Paid'
                           : paidAmount > 0
@@ -252,7 +270,7 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
                             : `Due ${formatShortDate(item.dueDate)}`}
                       </span>
                     </span>
-                    <span className="shrink-0 text-xs font-medium tabular-nums sm:text-sm">
+                    <span className="shrink-0 text-xs font-bold text-navy-900 tabular-nums sm:text-sm">
                       {formatNgn(remaining)}
                     </span>
                   </label>
@@ -262,18 +280,19 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
           </div>
 
           {unpaidItems.length === 0 ? (
-            <div className="rounded-2xl bg-black p-7 text-center text-white">
-              <p className="text-base font-semibold">Everything is paid.</p>
-              <p className="mt-1 text-sm text-white/65">You are all set for this session.</p>
+            <div className="rounded-2xl border border-navy-200 bg-navy-50 p-8 text-center">
+              <CheckCircle2 className="mx-auto h-8 w-8 text-navy-800" />
+              <p className="mt-3 text-base font-bold text-navy-950">Everything is paid.</p>
+              <p className="mt-1 text-sm text-slate-600">You are all set for this session.</p>
             </div>
           ) : (
-            <div className="rounded-2xl border border-black/15 bg-white p-4 sm:p-5">
+            <div className="panel p-5">
               <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                 <div className="min-w-0">
-                  <p className="text-xs text-black/55">
+                  <p className="text-xs text-slate-500">
                     {selectedItems.length} fee{selectedItems.length === 1 ? '' : 's'} selected
                   </p>
-                  <p className="mt-1 text-2xl font-bold tabular-nums">
+                  <p className="mt-1 text-2xl font-bold text-navy-950 tabular-nums">
                     {formatNgn(selectedTotalNgn)}
                   </p>
                 </div>
@@ -281,7 +300,7 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
                   type="button"
                   disabled={selectedItems.length === 0}
                   onClick={() => setCheckoutOpen(true)}
-                  className="w-full rounded-xl bg-black px-5 py-3 text-sm font-semibold text-white transition hover:bg-black/85 cursor-pointer disabled:opacity-40 sm:w-auto"
+                  className="btn-primary w-full px-6 py-3 disabled:opacity-40 sm:w-auto"
                 >
                   Pay now
                 </button>
@@ -292,50 +311,50 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
       )}
 
       {activeTab === 'RECEIPTS' && (
-        <div className="overflow-hidden rounded-2xl border border-black/15 bg-white">
-          <div className="border-b border-black/10 px-4 py-4 sm:px-5">
-            <h2 className="text-sm font-bold">Your receipts</h2>
+        <div className="panel overflow-hidden">
+          <div className="border-b border-slate-100 px-5 py-4">
+            <h2 className="text-sm font-bold text-navy-950">Your receipts</h2>
           </div>
 
           {activeSummary.receipts.length === 0 ? (
-            <div className="px-5 py-12 text-center text-sm text-black/55">
+            <div className="px-5 py-12 text-center text-sm text-slate-500">
               <p>No receipts yet.</p>
               <button
                 type="button"
                 onClick={() => setActiveTab('FEES')}
-                className="mt-4 rounded-xl bg-black px-4 py-2.5 text-sm font-medium text-white cursor-pointer"
+                className="btn-primary mt-4"
               >
                 Go to fees
               </button>
             </div>
           ) : (
-            <div className="divide-y divide-black/10">
+            <div className="divide-y divide-slate-100">
               {activeSummary.receipts.map((receipt) => (
                 <div
                   key={receipt.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:gap-4 sm:px-5"
+                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:gap-4"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold">{receipt.receiptNumber}</p>
-                    <p className="mt-0.5 text-xs text-black/55">
+                    <p className="text-sm font-bold text-navy-950">{receipt.receiptNumber}</p>
+                    <p className="mt-0.5 text-xs text-slate-500">
                       {formatShortDate(receipt.issuedAt)} · Paid by {receipt.payerName}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                    <span className="shrink-0 text-sm font-semibold tabular-nums">
+                    <span className="shrink-0 text-sm font-bold text-navy-900 tabular-nums">
                       {formatNgn(receipt.totalChargedNgn)}
                     </span>
                     <button
                       type="button"
                       onClick={() => onOpenReceipt(receipt)}
-                      className="rounded-lg border border-black/20 px-3 py-1.5 text-xs font-medium transition hover:bg-black/5 cursor-pointer"
+                      className="cursor-pointer rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-navy-800 transition hover:border-navy-300 hover:bg-navy-50"
                     >
                       View
                     </button>
                     <button
                       type="button"
                       onClick={() => onOpenVerifier(receipt.verificationCode)}
-                      className="rounded-lg border border-black/20 px-3 py-1.5 text-xs font-medium transition hover:bg-black/5 cursor-pointer"
+                      className="cursor-pointer rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-navy-800 transition hover:border-gold-400 hover:bg-gold-100"
                     >
                       Verify
                     </button>
@@ -348,23 +367,27 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
       )}
 
       {activeTab === 'MESSAGES' && (
-        <div className="overflow-hidden rounded-2xl border border-black/15 bg-white">
-          <div className="border-b border-black/10 px-4 py-4 sm:px-5">
-            <h2 className="text-sm font-bold">Messages</h2>
+        <div className="panel overflow-hidden">
+          <div className="border-b border-slate-100 px-5 py-4">
+            <h2 className="text-sm font-bold text-navy-950">Messages</h2>
           </div>
           {activeSummary.notifications.length === 0 ? (
-            <p className="px-5 py-12 text-center text-sm text-black/55">No messages yet.</p>
+            <p className="px-5 py-12 text-center text-sm text-slate-500">No messages yet.</p>
           ) : (
-            <div className="divide-y divide-black/10">
+            <div className="divide-y divide-slate-100">
               {activeSummary.notifications.map((notification) => (
-                <div key={notification.id} className="px-4 py-4 sm:px-5">
+                <div key={notification.id} className="px-5 py-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="min-w-0 text-sm font-semibold">{notification.subject}</p>
-                    <p className="text-xs text-black/45">
+                    <p className="min-w-0 text-sm font-bold text-navy-950">
+                      {notification.subject}
+                    </p>
+                    <p className="text-xs text-slate-400">
                       {formatDateTime(notification.sentAt)}
                     </p>
                   </div>
-                  <p className="mt-1 text-sm text-black/60">{notification.message}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-slate-600">
+                    {notification.message}
+                  </p>
                 </div>
               ))}
             </div>

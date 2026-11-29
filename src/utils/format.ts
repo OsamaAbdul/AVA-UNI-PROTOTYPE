@@ -45,23 +45,23 @@ export function channelLabel(channel: PaymentChannel): string {
 export function clearanceBadgeClasses(status: ClearanceStatus): string {
   switch (status) {
     case 'TUITION_CLEARED':
-      return 'bg-black text-white border-black';
+      return 'bg-navy-900 text-white border-navy-900';
     case 'PARTIAL_INSTALLMENT_CLEARED':
-      return 'bg-white text-black border-black/30';
+      return 'bg-gold-100 text-navy-900 border-gold-400';
     case 'NOT_CLEARED':
-      return 'bg-white text-black/60 border-black/20';
+      return 'bg-slate-100 text-slate-600 border-slate-200';
   }
 }
 
 export function txStatusClasses(status: PaymentLifecycleStatus): string {
   switch (status) {
     case 'PAID':
-      return 'bg-black text-white border-black';
+      return 'bg-navy-900 text-white border-navy-900';
     case 'PENDING':
     case 'INITIATED':
-      return 'bg-white text-black border-black/30';
+      return 'bg-gold-100 text-navy-900 border-gold-400';
     case 'FAILED':
     case 'REVERSED':
-      return 'bg-white text-black/60 border-black/20';
+      return 'bg-slate-800 text-white border-slate-800';
   }
 }

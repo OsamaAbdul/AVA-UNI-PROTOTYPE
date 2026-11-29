@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import type { PaymentChannel } from '../../../shared/types';
+import type { CreateStudentFeeInput, PaymentChannel } from '../../../shared/types';
 import { engine, enrichAllReceipts, persistState } from '../../../server/portal';
 
 export const runtime = 'nodejs';
@@ -144,6 +144,20 @@ export async function POST(req: NextRequest, context: RouteContext) {
       return json(result, result.hmacValid ? 200 : 401);
     }
 
+    if (root === 'bursary' && second === 'fees') {
+      const rawStudentId = body.studentId as string | undefined;
+      const result = engine.createStudentFee({
+        actorUserId: body.actorUserId as string,
+        name: body.name as string,
+        amountNgn: Number(body.amountNgn),
+        dueDate: body.dueDate as string,
+        bucket: body.bucket as CreateStudentFeeInput['bucket'],
+        studentId: rawStudentId && rawStudentId !== 'ALL' ? rawStudentId : undefined,
+      });
+      persistState();
+      return json(result, 201);
+    }
+
     if (root === 'bursary' && second === 'ledger-adjustment') {
       const entry = engine.postBursaryLedgerAdjustment({
         studentId: body.studentId as string,
@@ -160,6 +174,7 @@ export async function POST(req: NextRequest, context: RouteContext) {
     if (root === 'demo' && second === 'reset') {
       engine.resetDemo();
       await enrichAllReceipts();
+      persistState();
       return json({ ok: true, message: 'Demo state restored to clean baseline.' });
     }
 

@@ -3,6 +3,10 @@ import type {
   AuditLog,
   ClearanceStatus,
   ClearanceSyncEvent,
+  CreateStudentFeeInput,
+  CreateStudentFeeResult,
+  FeeHead,
+  InvoiceItem,
   LedgerEntry,
   PaymentChannel,
   PaymentLifecycleStatus,
@@ -38,7 +42,7 @@ export class TuitionPortalEngine {
         width: 180,
         margin: 1,
         color: {
-          dark: '#0f172a',
+          dark: '#0a2551',
           light: '#ffffff',
         },
       });
@@ -652,6 +656,159 @@ export class TuitionPortalEngine {
     });
 
     return entry;
+  }
+
+  public createStudentFee(params: CreateStudentFeeInput): CreateStudentFeeResult {
+    const actor = this.state.users.find((u) => u.id === params.actorUserId);
+    if (!actor || (actor.role !== 'Bursar' && actor.role !== 'Admin')) {
+      throw new Error('Only the bursary team can add new fees');
+    }
+
+    const name = params.name?.trim();
+    if (!name) throw new Error('Enter a name for the fee');
+
+    const amountNgn = Number(params.amountNgn);
+    if (!Number.isFinite(amountNgn) || amountNgn <= 0) {
+      throw new Error('Enter an amount greater than zero');
+    }
+
+    if (!params.dueDate || Number.isNaN(new Date(params.dueDate).getTime())) {
+      throw new Error('Choose a valid due date');
+    }
+
+    const buckets: FeeHead['bucket'][] = [
+      'Tuition',
+      'Hostel Accommodation',
+      'ICT & E-Library',
+      'Matriculation',
+      'Acceptance',
+      'Sundry',
+    ];
+    if (!buckets.includes(params.bucket)) {
+      throw new Error('Choose a valid fee category');
+    }
+
+    if (this.state.feeHeads.some((fh) => fh.name.toLowerCase() === name.toLowerCase())) {
+      throw new Error('A fee with this name already exists');
+    }
+
+    const targetStudents = params.studentId
+      ? this.state.students.filter((student) => student.id === params.studentId)
+      : [...this.state.students];
+    if (targetStudents.length === 0) {
+      throw new Error('Choose a student who should pay this fee');
+    }
+
+    const template = this.state.feeHeads.find((fh) => fh.bucket === params.bucket);
+    const uniquePart = `${Date.now().toString(36)}${Math.floor(100 + Math.random() * 900)}`.toUpperCase();
+    const initials =
+      name
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((word) => word[0])
+        .join('')
+        .toUpperCase()
+        .slice(0, 3) || 'FEE';
+    let code = `${initials}${uniquePart.slice(-3)}`;
+    let codeSuffix = 1;
+    while (this.state.feeHeads.some((fh) => fh.code === code)) {
+      code = `${initials}${uniquePart.slice(-3)}${codeSuffix++}`;
+    }
+
+    const feeHead: FeeHead = {
+      id: `fh_custom_${Date.now()}_${Math.floor(1000 + Math.random() * 9000)}`,
+      code,
+      name,
+      bucket: params.bucket,
+      settlementSubAccount: template?.settlementSubAccount ?? 'AMU-ZENITH-0019284711',
+      settlementBank: template?.settlementBank ?? 'Zenith Bank Plc',
+      splitPercentage: 100,
+    };
+    this.state.feeHeads.push(feeHead);
+
+    const now = new Date().toISOString();
+    const readableDueDate = new Date(params.dueDate).toLocaleDateString('en-NG', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+    let itemCount = 0;
+
+    for (const student of targetStudents) {
+      const invoice = this.state.invoices.find((inv) => inv.studentId === student.id);
+      if (!invoice) continue;
+
+      const item: InvoiceItem = {
+        id: `item_custom_${Date.now()}_${itemCount + 1}_${Math.floor(1000 + Math.random() * 9000)}`,
+        invoiceId: invoice.id,
+        feeHeadId: feeHead.id,
+        feeHeadCode: feeHead.code,
+        feeHeadName: name,
+        bucket: feeHead.bucket,
+        amountNgn,
+        dueDate: params.dueDate,
+        installmentTranche: 1,
+        settlementSubAccount: feeHead.settlementSubAccount,
+      };
+      invoice.items.push(item);
+
+      this.appendLedgerEntry({
+        studentId: student.id,
+        invoiceId: invoice.id,
+        entryType: 'DEBIT',
+        category: 'INVOICE_CHARGE',
+        description: `New Fee: ${name}`,
+        feeHeadName: feeHead.bucket,
+        amountNgn,
+        createdAt: now,
+        actorName: actor.fullName,
+      });
+
+      this.state.notifications.unshift({
+        id: `ntf_${this.state.notifications.length + 1}`,
+        studentId: student.id,
+        recipientName: student.fullName,
+        channels: ['EMAIL', 'SMS'],
+        subject: `New fee added: ${name}`,
+        message: `A new fee of ₦${amountNgn.toLocaleString()} is due on ${readableDueDate}. You can see and pay it in the tuition portal.`,
+        sentAt: now,
+      });
+
+      const updated = this.getStudentSummary(student.id)!;
+      this.state.clearanceSyncEvents.unshift({
+        id: `clr_${this.state.clearanceSyncEvents.length + 1}`,
+        studentId: student.id,
+        matricNumber: student.matricNumber,
+        studentName: student.fullName,
+        clearanceStatus: updated.clearanceStatus,
+        courseRegistrationUnlocked: updated.student.courseRegistrationEligible,
+        examDocketUnlocked: updated.student.examDocketEligible,
+        syncMethod: 'REST_API',
+        targetSystem: 'AMU Student Records & Registry Portal',
+        dispatchedAt: now,
+        httpStatus: 200,
+        payloadSummary: `status=${updated.clearanceStatus}; newFee=${feeHead.code}`,
+      });
+
+      itemCount += 1;
+    }
+
+    if (itemCount === 0) {
+      throw new Error('No student invoice was found for this fee');
+    }
+
+    this.appendAuditLog({
+      actorUserId: actor.id,
+      actorName: actor.fullName,
+      actorRole: actor.role,
+      action: 'FEE_CREATED',
+      entityType: 'FEE_RULE',
+      entityId: feeHead.id,
+      details: `Added ₦${amountNgn.toLocaleString()} fee "${name}" to ${itemCount} student invoice(s).`,
+      ipAddress: '197.210.55.8',
+    });
+
+    return { feeHead, itemCount, studentsCount: itemCount };
   }
 
   public verifyReceipt(codeOrHash: string): {

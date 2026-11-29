@@ -1,6 +1,6 @@
 # AMU Tuition Portal
 
-Minimal monochrome tuition and e-payment portal built with **Next.js App Router** and a local Mock Paystack flow.
+A polished navy, gold, and black tuition and e-payment portal built with **Next.js App Router** and a local Mock Paystack flow.
 
 ## Local development
 
@@ -26,6 +26,7 @@ If an existing Vercel project still fails with `STATIC_BUILD_NO_OUT_DIR`, open *
 
 - Frontend: `app/layout.tsx`, `app/page.tsx`, and the existing UI under `src/`.
 - API: `app/api/[...path]/route.ts` handles every `/api/*` endpoint natively.
+- Bursary fees: `POST /api/bursary/fees` publishes a new payable fee to all students or one selected student.
 - Build: `npm run build`
 - Output: handled by Next.js/Vercel automatically.
 
