@@ -20,7 +20,9 @@ npm start
 
 ## Vercel deployment
 
-This project is a standard Next.js app, so Vercel auto-detects it — no `vercel.json` is needed.
+This project is a standard Next.js app. `vercel.json` pins the framework preset to `nextjs`, uses `next build`, and explicitly clears the old Vite `dist` output directory override with `"outputDirectory": null`.
+
+If an existing Vercel project still fails with `STATIC_BUILD_NO_OUT_DIR`, open **Project Settings → Build and Deployment → Output Directory** and disable the override / clear the field. A Next.js app should not use the old `dist` output directory.
 
 - Frontend: `app/layout.tsx`, `app/page.tsx`, and the existing UI under `src/`.
 - API: `app/api/[...path]/route.ts` handles every `/api/*` endpoint natively.
