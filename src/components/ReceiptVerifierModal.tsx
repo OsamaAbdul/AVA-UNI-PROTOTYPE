@@ -89,7 +89,7 @@ export const ReceiptVerifierModal: React.FC<ReceiptVerifierModalProps> = ({
                 e.preventDefault();
                 runVerify(query);
               }}
-              className="flex gap-2"
+              className="flex flex-col gap-2 sm:flex-row"
             >
               <div className="relative min-w-0 flex-1">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -104,7 +104,7 @@ export const ReceiptVerifierModal: React.FC<ReceiptVerifierModalProps> = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="btn-primary px-5 disabled:opacity-40"
+                className="btn-primary w-full px-5 disabled:opacity-40 sm:w-auto"
               >
                 {loading ? 'Checking…' : 'Check'}
               </button>

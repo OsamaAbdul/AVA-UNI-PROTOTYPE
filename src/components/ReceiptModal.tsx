@@ -51,33 +51,37 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           className="receipt-print-dialog my-3 w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl shadow-navy-950/30 sm:my-6"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="no-print flex items-center justify-between gap-2 bg-navy-950 px-5 py-4 text-white">
-            <p className="font-serif-display text-sm font-bold">Payment receipt</p>
-            <div className="flex items-center gap-2">
+          <div className="no-print flex items-center justify-between gap-3 bg-navy-950 px-4 py-4 text-white sm:px-5">
+            <div className="min-w-0">
+              <p className="font-serif-display text-base font-bold">Payment receipt</p>
+              <p className="mt-0.5 truncate text-xs text-white/60">{receipt.receiptNumber}</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
               <button
                 type="button"
                 onClick={() => window.print()}
                 title="Opens your browser print dialog — choose Save as PDF"
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-white/80 transition hover:bg-white/10 hover:text-white"
+                className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-white/80 transition hover:bg-white/10 hover:text-white"
+                aria-label="Print or save PDF"
               >
-                <Printer className="h-3.5 w-3.5" />
-                Print / save PDF
+                <Printer className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                <span className="hidden sm:inline">Print / save PDF</span>
               </button>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close receipt"
-                className="cursor-pointer rounded-lg p-1.5 text-white/70 transition hover:bg-white/10 hover:text-white"
+                className="inline-flex min-h-10 min-w-10 cursor-pointer items-center justify-center rounded-lg text-white/70 transition hover:bg-white/10 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
           </div>
 
-          <div id="printable-receipt" className="p-5 sm:p-7">
+          <div id="printable-receipt" className="p-4 sm:p-7">
             <div className="h-1 w-full rounded-full bg-gradient-to-r from-navy-950 via-navy-700 to-gold-400" />
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5 pt-5">
-              <div>
+            <div className="flex flex-col gap-3 border-b border-slate-200 pb-5 pt-5 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+              <div className="min-w-0">
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-navy-700">
                   Ave Maria University
                 </p>
@@ -85,8 +89,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                   Official receipt
                 </h2>
               </div>
-              <div className="text-right">
-                <p className="text-sm font-bold text-navy-950">{receipt.receiptNumber}</p>
+              <div className="sm:text-right">
+                <p className="break-words text-sm font-bold text-navy-950">{receipt.receiptNumber}</p>
                 <p className="mt-0.5 text-xs text-slate-500">{formatDateTime(receipt.issuedAt)}</p>
               </div>
             </div>

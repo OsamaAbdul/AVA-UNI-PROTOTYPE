@@ -52,27 +52,27 @@
   }
 
   .hero-panel {
-    @apply relative overflow-hidden rounded-3xl border border-navy-800 border-t-2 border-t-gold-400 bg-navy-950 text-white shadow-xl shadow-navy-950/20;
+    @apply relative overflow-hidden rounded-2xl border border-navy-800 border-t-2 border-t-gold-400 bg-navy-950 text-white shadow-xl shadow-navy-950/20 sm:rounded-3xl;
   }
 
   .hero-label {
-    @apply text-xs font-medium uppercase tracking-[0.14em] text-white/55;
+    @apply text-[11px] font-medium uppercase tracking-[0.14em] text-white/55 sm:text-xs;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-navy-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-navy-950/20 transition hover:bg-navy-800 focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-navy-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-navy-950/20 transition hover:bg-navy-800 focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-navy-900 transition hover:border-navy-200 hover:bg-navy-50 focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-navy-900 transition hover:border-navy-200 hover:bg-navy-50 focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-navy-900 transition hover:bg-navy-50 focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-navy-900 transition hover:bg-navy-50 focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .field {
-    @apply w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-slate-400 focus:border-navy-700 focus:ring-2 focus:ring-gold-400/40;
+    @apply min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-ink outline-none transition placeholder:text-slate-400 focus:border-navy-700 focus:ring-2 focus:ring-gold-400/40;
   }
 
   .field-label {
@@ -85,6 +85,14 @@
 
   .badge {
     @apply inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold;
+  }
+
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
   }
 }
 

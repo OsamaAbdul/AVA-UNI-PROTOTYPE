@@ -84,118 +84,127 @@ export function App() {
 
       {/* Persona switcher */}
       <div className="border-b border-navy-100 bg-navy-50/80">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-2 px-4 py-2.5">
-          <span className="mr-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-navy-700/70">
+        <div className="mx-auto w-full max-w-6xl px-4 py-2.5 sm:px-5">
+          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-navy-700/70 sm:hidden">
             View as
-          </span>
-          {users.map(u => {
-            const active = u.id === activeUserId && mainMode === 'PORTAL';
-            return (
-              <button
-                key={u.id}
-                onClick={() => { setActiveUserId(u.id); setMainMode('PORTAL'); }}
-                className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                  active
-                    ? 'bg-navy-900 text-white shadow-sm shadow-navy-950/20'
-                    : 'border border-navy-100 bg-white text-navy-800 hover:border-navy-300 hover:bg-navy-50'
-                }`}
-              >
-                {personaLabel(u)}
-              </button>
-            );
-          })}
+          </p>
+          <div className="flex items-center gap-2 overflow-x-auto pb-0.5 scrollbar-hide sm:flex-wrap sm:overflow-visible">
+            <span className="mr-1 hidden shrink-0 text-[11px] font-semibold uppercase tracking-[0.14em] text-navy-700/70 sm:inline">
+              View as
+            </span>
+            {users.map(u => {
+              const active = u.id === activeUserId && mainMode === 'PORTAL';
+              return (
+                <button
+                  key={u.id}
+                  onClick={() => { setActiveUserId(u.id); setMainMode('PORTAL'); }}
+                  className={`shrink-0 cursor-pointer rounded-full px-3 py-2 text-xs font-medium transition sm:py-1.5 ${
+                    active
+                      ? 'bg-navy-900 text-white shadow-sm shadow-navy-950/20'
+                      : 'border border-navy-100 bg-white text-navy-800 hover:border-navy-300 hover:bg-navy-50'
+                  }`}
+                >
+                  {personaLabel(u)}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
       {/* Header */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-navy-950 text-white shadow-md shadow-navy-950/20">
-              <Building2 className="h-4 w-4" />
-              <span className="absolute -bottom-1 left-2 right-2 h-0.5 rounded-full bg-gold-400" />
+        <div className="mx-auto w-full max-w-6xl px-4 sm:px-5">
+          <div className="flex items-center justify-between gap-3 py-3">
+            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+              <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-navy-950 text-white shadow-md shadow-navy-950/20 sm:h-10 sm:w-10">
+                <Building2 className="h-4 w-4" />
+                <span className="absolute -bottom-1 left-2 right-2 h-0.5 rounded-full bg-gold-400" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-serif-display truncate text-sm font-bold leading-tight text-navy-950 sm:text-base">
+                  Ave Maria University
+                </p>
+                <p className="truncate text-[11px] text-slate-500">Tuition &amp; E-Payment Portal</p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <p className="font-serif-display truncate text-[15px] font-bold leading-tight text-navy-950 sm:text-base">
-                Ave Maria University
-              </p>
-              <p className="truncate text-[11px] text-slate-500">Tuition &amp; E-Payment Portal</p>
+
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <div className="hidden rounded-xl border border-slate-200 bg-white p-1 sm:flex">
+                <button
+                  onClick={() => setMainMode('PORTAL')}
+                  className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                    mainMode === 'PORTAL'
+                      ? 'bg-navy-900 text-white'
+                      : 'text-slate-600 hover:bg-navy-50 hover:text-navy-900'
+                  }`}
+                >
+                  <LayoutDashboard className="h-3.5 w-3.5" /> Portal
+                </button>
+                <button
+                  onClick={() => setMainMode('ARCHITECTURE')}
+                  className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                    mainMode === 'ARCHITECTURE'
+                      ? 'bg-navy-900 text-white'
+                      : 'text-slate-600 hover:bg-navy-50 hover:text-navy-900'
+                  }`}
+                >
+                  <FileText className="h-3.5 w-3.5" /> Proposal
+                </button>
+              </div>
+
+              <button
+                onClick={() => openVerifier()}
+                className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-navy-900 transition hover:border-navy-300 hover:bg-navy-50 sm:px-3"
+                aria-label="Verify receipt"
+              >
+                <QrCode className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                <span className="hidden sm:inline">Verify</span>
+              </button>
+
+              <button
+                onClick={resetDemo}
+                title="Reset demo data"
+                aria-label="Reset demo data"
+                className="inline-flex min-h-10 min-w-10 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white p-2 text-slate-500 transition hover:border-navy-300 hover:bg-navy-50 hover:text-navy-900"
+              >
+                <RotateCcw className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+              </button>
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            <div className="hidden rounded-xl border border-slate-200 bg-white p-1 sm:flex">
-              <button
-                onClick={() => setMainMode('PORTAL')}
-                className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  mainMode === 'PORTAL'
-                    ? 'bg-navy-900 text-white'
-                    : 'text-slate-600 hover:bg-navy-50 hover:text-navy-900'
-                }`}
-              >
-                <LayoutDashboard className="h-3.5 w-3.5" /> Portal
-              </button>
-              <button
-                onClick={() => setMainMode('ARCHITECTURE')}
-                className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  mainMode === 'ARCHITECTURE'
-                    ? 'bg-navy-900 text-white'
-                    : 'text-slate-600 hover:bg-navy-50 hover:text-navy-900'
-                }`}
-              >
-                <FileText className="h-3.5 w-3.5" /> Proposal
-              </button>
-            </div>
-
+          {/* Small-screen mode toggle */}
+          <div className="grid grid-cols-2 gap-1.5 border-t border-slate-100 py-2 sm:hidden">
             <button
-              onClick={() => openVerifier()}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-navy-900 transition hover:border-navy-300 hover:bg-navy-50"
+              onClick={() => setMainMode('PORTAL')}
+              className={`inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition ${
+                mainMode === 'PORTAL' ? 'bg-navy-900 text-white' : 'bg-navy-50 text-navy-800'
+              }`}
             >
-              <QrCode className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Verify</span>
+              <LayoutDashboard className="h-3.5 w-3.5" /> Portal
             </button>
-
             <button
-              onClick={resetDemo}
-              title="Reset demo data"
-              aria-label="Reset demo data"
-              className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white p-2 text-slate-500 transition hover:border-navy-300 hover:bg-navy-50 hover:text-navy-900"
+              onClick={() => setMainMode('ARCHITECTURE')}
+              className={`inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition ${
+                mainMode === 'ARCHITECTURE' ? 'bg-navy-900 text-white' : 'bg-navy-50 text-navy-800'
+              }`}
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <FileText className="h-3.5 w-3.5" /> Proposal
             </button>
           </div>
-        </div>
-
-        {/* Small-screen mode toggle */}
-        <div className="flex gap-1 border-t border-slate-100 px-4 py-2 sm:hidden">
-          <button
-            onClick={() => setMainMode('PORTAL')}
-            className={`flex-1 cursor-pointer rounded-lg py-1.5 text-xs font-semibold transition ${
-              mainMode === 'PORTAL' ? 'bg-navy-900 text-white' : 'bg-navy-50 text-navy-800'
-            }`}
-          >
-            Portal
-          </button>
-          <button
-            onClick={() => setMainMode('ARCHITECTURE')}
-            className={`flex-1 cursor-pointer rounded-lg py-1.5 text-xs font-semibold transition ${
-              mainMode === 'ARCHITECTURE' ? 'bg-navy-900 text-white' : 'bg-navy-50 text-navy-800'
-            }`}
-          >
-            Proposal
-          </button>
         </div>
       </header>
 
       {toast && (
-        <div className="mx-auto w-full max-w-6xl px-4 pt-4">
+        <div className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-5">
           <div className="flex items-center gap-2 rounded-xl border border-gold-400/60 bg-gold-100 px-4 py-3 text-sm font-medium text-navy-950">
             <ShieldCheck className="h-4 w-4 shrink-0 text-gold-600" />
-            {toast}
+            <span className="min-w-0">{toast}</span>
           </div>
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-5 sm:py-8">
         {mainMode === 'ARCHITECTURE' ? (
           <ProposalArchitectureView />
         ) : loading && !activeUser ? (
@@ -221,11 +230,11 @@ export function App() {
       </main>
 
       <footer className="border-t border-navy-100 bg-white/60">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-5 text-[11px] text-slate-500">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-5 text-[11px] text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <p>© 2026 Ave Maria University · Bursary Department</p>
           <p className="flex items-center gap-1.5">
-            <ShieldCheck className="h-3.5 w-3.5 text-navy-700" />
-            Demo portal · Mock payments · No real money moves
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-navy-700" />
+            <span>Demo portal · Mock payments · No real money moves</span>
           </p>
         </div>
       </footer>

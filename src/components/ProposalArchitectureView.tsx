@@ -22,21 +22,21 @@ const steps = [
 export const ProposalArchitectureView: React.FC = () => {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <section className="hero-panel p-7 sm:p-9">
+      <section className="hero-panel p-5 sm:p-9">
         <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-navy-700/40 blur-3xl" />
         <div className="relative z-10">
           <p className="hero-label">A simpler way to pay school fees</p>
-          <h1 className="font-serif-display mt-3 text-2xl font-bold tracking-tight sm:text-4xl">
+          <h1 className="font-serif-display mt-3 text-2xl font-bold leading-tight tracking-tight sm:text-4xl">
             See your fees. Pay. Get your receipt.
           </h1>
-          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-white/70 sm:text-base">
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-white/75 sm:text-base">
             Ave Maria University parents and students can check what is owed, pay securely, and keep a
             receipt that can be checked at any time — without long queues or paper teller slips.
           </p>
         </div>
       </section>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {steps.map((step, index) => {
           const Icon = step.icon;
           return (

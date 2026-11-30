@@ -246,13 +246,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                           key={method.id}
                           type="button"
                           onClick={() => setChannel(method.id)}
-                          className={`flex cursor-pointer flex-col items-start gap-2 rounded-xl border p-3 text-left text-xs transition sm:text-sm ${
+                          className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border p-3 text-left text-sm transition sm:min-h-0 sm:flex-col sm:items-start sm:gap-2 sm:text-xs ${
                             active
                               ? 'border-navy-900 bg-navy-50 text-navy-950 ring-1 ring-navy-900'
                               : 'border-slate-200 bg-white text-slate-600 hover:border-navy-300 hover:bg-navy-50'
                           }`}
                         >
-                          <Icon className={`h-4 w-4 ${active ? 'text-navy-800' : 'text-slate-400'}`} />
+                          <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-navy-800' : 'text-slate-400'}`} />
                           <span className="font-semibold">{method.label}</span>
                         </button>
                       );
@@ -341,15 +341,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   <p className="mt-4 text-xs text-slate-400">Demo only — no real money moves.</p>
                 </div>
 
-                <div className="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <button
-                    type="button"
-                    disabled={loading}
-                    onClick={() => handlePaymentResult('FAILED')}
-                    className="cursor-pointer text-center text-xs text-slate-500 underline underline-offset-4 transition hover:text-navy-900 disabled:opacity-40"
-                  >
-                    Simulate failed payment
-                  </button>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <button
                     type="button"
                     disabled={loading}
@@ -357,6 +349,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     className="btn-primary w-full px-6 disabled:opacity-40 sm:w-auto"
                   >
                     {loading ? 'Checking…' : 'Pay now'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => handlePaymentResult('FAILED')}
+                    className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl px-3 text-center text-xs text-slate-500 underline underline-offset-4 transition hover:text-navy-900 disabled:opacity-40 sm:min-h-0 sm:px-0"
+                  >
+                    Simulate failed payment
                   </button>
                 </div>
               </div>
